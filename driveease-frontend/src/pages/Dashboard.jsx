@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Car, ClipboardList, CheckCircle, Activity, ArrowRight } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { getAllVehicles } from '../services/vehicleService';
 import { getMyBookings } from '../services/bookingService';
 import { VEHICLE_STATUS, BOOKING_STATUS } from '../utils/auth';

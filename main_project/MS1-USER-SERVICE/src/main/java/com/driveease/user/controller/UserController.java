@@ -4,6 +4,8 @@ import com.driveease.user.dto.AuthResponse;
 import com.driveease.user.dto.SigninRequest;
 import com.driveease.user.dto.SignupRequest;
 import com.driveease.user.dto.SignupResponse;
+import com.driveease.user.dto.CreateDriverRequest;
+import com.driveease.user.dto.DriverResponse;
 import com.driveease.user.service.UserService;
 
 import jakarta.validation.Valid;
@@ -42,7 +44,7 @@ public class UserController {
     }
 
     @GetMapping("/profile")
-    public ResponseEntity<?> profile(Authentication authentication) {
+    public ResponseEntity<?> profile(Authentication authentication, jakarta.servlet.http.HttpServletRequest request) {
 
         Map<String, Object> response = new HashMap<>();
 
@@ -51,11 +53,28 @@ public class UserController {
 
         if (authentication != null) {
             response.put("username", authentication.getName());
+            response.put("userId", request.getAttribute("userId"));
             response.put("role", authentication.getAuthorities().stream()
                     .map(authority -> authority.getAuthority().replaceFirst("^ROLE_", ""))
                     .findFirst().orElse(null));
         }
 
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/drivers/{id}")
+    public ResponseEntity<Map<String, Object>> getDriver(@PathVariable Long id) {
+        var driver = userService.getDriverById(id);
+        return ResponseEntity.ok(Map.of("driverId", driver.getId(), "driverName", driver.getUsername(), "role", driver.getRole()));
+    }
+
+    @GetMapping("/drivers")
+    public ResponseEntity<java.util.List<DriverResponse>> getDrivers() {
+        return ResponseEntity.ok(userService.getDrivers());
+    }
+
+    @PostMapping("/drivers")
+    public ResponseEntity<DriverResponse> createDriver(@Valid @RequestBody CreateDriverRequest request) {
+        return ResponseEntity.status(201).body(userService.createDriver(request));
     }
 }

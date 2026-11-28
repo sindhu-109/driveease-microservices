@@ -2,6 +2,7 @@ package com.driveease.vehicle.controller;
 
 import com.driveease.vehicle.dto.VehicleRequest;
 import com.driveease.vehicle.dto.VehicleResponse;
+import com.driveease.vehicle.dto.DriverAssignmentRequest;
 import com.driveease.vehicle.service.VehicleService;
 
 import jakarta.validation.Valid;
@@ -101,5 +102,16 @@ public class VehicleController {
         return ResponseEntity.ok(
                 vehicleService.updateStatus(id, status, serviceCaller)
         );
+    }
+
+    @PutMapping("/{id}/driver")
+    public ResponseEntity<VehicleResponse> assignDriver(@PathVariable Long id, @Valid @RequestBody DriverAssignmentRequest request) {
+        return ResponseEntity.ok(vehicleService.assignDriver(id, request.getDriverId()));
+    }
+
+    @GetMapping("/driver/assigned")
+    public ResponseEntity<List<VehicleResponse>> getAssignedVehicles(jakarta.servlet.http.HttpServletRequest request) {
+        Long driverId = (Long) request.getAttribute("userId");
+        return ResponseEntity.ok(vehicleService.getAssignedVehicles(driverId));
     }
 }

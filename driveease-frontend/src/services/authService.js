@@ -1,36 +1,16 @@
-/**
- * authService.js — User Service (MS1) API calls.
- *
- * Endpoints (via Vite proxy → API Gateway :8000 → User Service :8001):
- *
- *   POST /ms1/signup
- *     Request:  { username: string, password: string, role: "USER"|"ADMIN" }
- *     Response: { message: string, username: string, role: string }
- *     Errors:   Duplicate usernames return 409; unsupported roles return 400.
- *
- *   POST /ms1/signin
- *     Request:  { username: string, password: string }
- *     Response: { token: string, username: string, role: string }
- *     Roles:    "USER" | "ADMIN"
- *     Errors:   RuntimeException → 500 with { message: "Invalid username or password" }
- *
- * JWT Claims:
- *   subject  = username
- *   userId   = Long
- *   role     = "USER" | "ADMIN"
- *
- * localStorage keys used:
- *   token, username, role, userId
- */
+
 
 import api from './api';
+
+export const getDrivers = async () => (await api.get('/ms1/drivers')).data;
+export const createDriver = async (data) => (await api.post('/ms1/drivers', data)).data;
 
 /**
  * Register a new account.
  * POST /ms1/signup
  */
 export const signup = async (username, password, role = 'USER') => {
-  const response = await api.post('/ms1/signup', { username, password, role });
+  const response = await api.post('/ms1/signup', { username, password, role }, { skipAuth: true });
   return response.data;
   // Success: { message, username, role }
 };
@@ -40,7 +20,7 @@ export const signup = async (username, password, role = 'USER') => {
  * POST /ms1/signin
  */
 export const signin = async (username, password) => {
-  const response = await api.post('/ms1/signin', { username, password });
+  const response = await api.post('/ms1/signin', { username, password }, { skipAuth: true });
   return response.data;
   // Success: { token: "...", username: "...", role: "USER"|"ADMIN" }
 };
@@ -60,7 +40,7 @@ export const parseJWT = (token) => {
         .join('')
     );
     return JSON.parse(json);
-    // Returns: { sub: username, userId: number, role: "USER"|"ADMIN", iat, exp }
+    // Returns: { sub: username, userId: number, role: "USER"|"DRIVER"|"ADMIN", iat, exp }
   } catch {
     return null;
   }
@@ -68,7 +48,7 @@ export const parseJWT = (token) => {
 
 /**
  * Persist auth state to localStorage after a successful signin.
- * AuthResponse fields: token, username, role
+ * AuthResponse fields: token, username, role (USER, DRIVER or ADMIN)
  * userId comes from the JWT payload.
  */
 export const storeAuth = (authResponse) => {

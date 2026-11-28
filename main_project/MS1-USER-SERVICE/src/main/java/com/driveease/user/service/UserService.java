@@ -4,6 +4,8 @@ import com.driveease.user.dto.AuthResponse;
 import com.driveease.user.dto.SigninRequest;
 import com.driveease.user.dto.SignupRequest;
 import com.driveease.user.dto.SignupResponse;
+import com.driveease.user.dto.CreateDriverRequest;
+import com.driveease.user.dto.DriverResponse;
 import com.driveease.user.entity.User;
 import com.driveease.user.repository.UserRepository;
 import com.driveease.user.security.JwtService;
@@ -36,7 +38,7 @@ public class UserService {
         if (requestedRole != null && !requestedRole.isBlank()) {
             if (!"USER".equalsIgnoreCase(requestedRole)
                     && !"ADMIN".equalsIgnoreCase(requestedRole)) {
-                throw new UserException(HttpStatus.BAD_REQUEST, "Role must be USER or ADMIN");
+                throw new UserException(HttpStatus.BAD_REQUEST, "Public signup supports USER or ADMIN only; an ADMIN must create DRIVER accounts");
             }
             role = requestedRole.toUpperCase(java.util.Locale.ROOT);
         }
@@ -92,5 +94,23 @@ public class UserService {
                 .findByUsername(username)
                 .orElseThrow(() ->
                         new UserException(HttpStatus.NOT_FOUND, "User not found"));
+    }
+
+    public User getDriverById(Long id) {
+        User user = userRepository.findById(id).orElseThrow(() -> new UserException(HttpStatus.NOT_FOUND, "Driver not found"));
+        if (!"DRIVER".equalsIgnoreCase(user.getRole())) throw new UserException(HttpStatus.NOT_FOUND, "Driver not found");
+        return user;
+    }
+
+    public DriverResponse createDriver(CreateDriverRequest request) {
+        if (userRepository.existsByUsername(request.getUsername()))
+            throw new UserException(HttpStatus.CONFLICT, "Username already exists");
+        User driver = new User(request.getUsername().trim(), passwordEncoder.encode(request.getPassword()), "DRIVER");
+        return new DriverResponse(userRepository.save(driver));
+    }
+
+    public java.util.List<DriverResponse> getDrivers() {
+        return userRepository.findByRoleIgnoreCaseOrderByUsernameAsc("DRIVER")
+                .stream().map(DriverResponse::new).toList();
     }
 }

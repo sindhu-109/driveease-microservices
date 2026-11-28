@@ -32,4 +32,6 @@ public interface BookingRepository
     List<Booking> findByUserId(Long userId);
 
     List<Booking> findByVehicleId(Long vehicleId);
+
+    List<Booking> findByAssignedDriverIdOrderByStartDateDesc(Long assignedDriverId);
 }

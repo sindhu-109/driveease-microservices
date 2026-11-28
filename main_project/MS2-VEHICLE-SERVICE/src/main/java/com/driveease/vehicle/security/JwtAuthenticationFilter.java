@@ -55,7 +55,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
                 String username = jwtService.extractUsername(token);
                 String role     = jwtService.extractRole(token);
-                if (username == null || role == null || !List.of("USER", "ADMIN").contains(role)) {
+                Long userId = jwtService.extractUserId(token);
+                if (username == null || userId == null || role == null || !List.of("USER", "ADMIN", "DRIVER").contains(role)) {
                     throw new IllegalArgumentException("Invalid token claims");
                 }
 
@@ -78,6 +79,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder
                         .getContext()
                         .setAuthentication(authentication);
+                request.setAttribute("userId", userId);
+                request.setAttribute("role", role);
             }
 
         } catch (Exception e) {

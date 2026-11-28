@@ -2,6 +2,7 @@ package com.driveease.user;
 
 import com.driveease.user.dto.SignupRequest;
 import com.driveease.user.dto.SigninRequest;
+import com.driveease.user.dto.CreateDriverRequest;
 import com.driveease.user.entity.User;
 import com.driveease.user.repository.UserRepository;
 import com.driveease.user.security.JwtService;
@@ -102,5 +103,23 @@ class UserServiceTest {
 
         UserException exception = assertThrows(UserException.class, () -> service.signin(request));
         assertEquals(org.springframework.http.HttpStatus.UNAUTHORIZED, exception.getStatus());
+    }
+
+    @Test
+    void adminCreatedDriverGetsHashedPasswordAndDriverRole() {
+        UserRepository repository = mock(UserRepository.class);
+        when(repository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+        UserService service = new UserService(repository, encoder,
+                new JwtService("test-only-driveease-signing-secret-000000000000000000000000"));
+        CreateDriverRequest request = new CreateDriverRequest();
+        request.setUsername("route-driver"); request.setPassword("secret123");
+
+        var result = service.createDriver(request);
+
+        assertEquals("route-driver", result.username());
+        assertEquals("DRIVER", result.role());
+        verify(repository).save(argThat(user -> user.getRole().equals("DRIVER")
+                && encoder.matches("secret123", user.getPassword())));
     }
 }

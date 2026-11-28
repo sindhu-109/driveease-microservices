@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { Car, LayoutDashboard, ClipboardList, ShieldCheck, LogOut, Menu, X } from 'lucide-react';
-import { useAuth } from '../context/AuthContext';
+import { Car, LayoutDashboard, ClipboardList, ShieldCheck, LogOut, Menu, X, UserCircle } from 'lucide-react';
+import { useAuth } from '../context/useAuth';
 
 export default function Navbar() {
-  const { auth, logout, isAuthenticated, isAdmin } = useAuth();
+  const { auth, logout, isAuthenticated, isAdmin, isDriver } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -19,17 +19,23 @@ export default function Navbar() {
 
   if (!isAuthenticated) return null;
 
-  const navLinks = [
+  const userLinks = [
     { to: '/dashboard', label: 'Dashboard',   Icon: LayoutDashboard },
     { to: '/vehicles',  label: 'Vehicles',    Icon: Car },
     { to: '/bookings',  label: 'My Bookings', Icon: ClipboardList },
     ...(isAdmin ? [{ to: '/admin', label: 'Admin', Icon: ShieldCheck }] : []),
   ];
+  const navLinks = isDriver ? [
+    { to: '/driver', label: 'Dashboard', Icon: LayoutDashboard },
+    { to: '/driver/vehicle', label: 'My Vehicle', Icon: Car },
+    { to: '/driver/trips', label: 'My Trips', Icon: ClipboardList },
+    { to: '/driver/profile', label: 'Profile', Icon: UserCircle },
+  ] : [...userLinks, ...(isAdmin ? [{ to: '/admin', label: 'Admin', Icon: ShieldCheck }] : [])];
 
   return (
     <nav className="navbar">
       <div className="navbar-inner">
-        <Link to="/dashboard" className="navbar-brand">
+        <Link to={isDriver ? '/driver' : isAdmin ? '/admin' : '/dashboard'} className="navbar-brand">
           <Car size={22} />
           <span>DriveEase</span>
         </Link>

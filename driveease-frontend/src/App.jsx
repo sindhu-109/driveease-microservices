@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import ProtectedRoute from './components/ProtectedRoute';
 import AdminRoute from './components/AdminRoute';
+import DriverRoute from './components/DriverRoute';
 
 // Auth pages
 import Login from './pages/Login';
@@ -19,6 +20,12 @@ import BookingDetails from './pages/BookingDetails';
 import AdminDashboard from './admin/AdminDashboard';
 import ManageVehicles from './admin/ManageVehicles';
 import ManageBookings from './admin/ManageBookings';
+import ManageDrivers from './admin/ManageDrivers';
+import DriverDashboard from './driver/DriverDashboard';
+import AssignedVehicle from './driver/AssignedVehicle';
+import AssignedTrips from './driver/AssignedTrips';
+import DriverProfile from './driver/DriverProfile';
+import { useAuth } from './context/useAuth';
 
 export default function App() {
   return (
@@ -33,7 +40,7 @@ export default function App() {
           <Route path="/signup" element={<Signup />} />
 
           {/* Redirect root to dashboard */}
-          <Route path="/" element={<Navigate to="/dashboard" replace />} />
+          <Route path="/" element={<HomeRedirect />} />
 
           {/* Protected user routes */}
           <Route path="/dashboard" element={
@@ -65,11 +72,22 @@ export default function App() {
           <Route path="/admin/bookings" element={
             <AdminRoute><ManageBookings /></AdminRoute>
           } />
+          <Route path="/admin/drivers" element={<AdminRoute><ManageDrivers /></AdminRoute>} />
+
+          <Route path="/driver" element={<DriverRoute><DriverDashboard /></DriverRoute>} />
+          <Route path="/driver/vehicle" element={<DriverRoute><AssignedVehicle /></DriverRoute>} />
+          <Route path="/driver/trips" element={<DriverRoute><AssignedTrips /></DriverRoute>} />
+          <Route path="/driver/profile" element={<DriverRoute><DriverProfile /></DriverRoute>} />
 
           {/* Catch-all */}
-          <Route path="*" element={<Navigate to="/dashboard" replace />} />
+          <Route path="*" element={<HomeRedirect />} />
         </Routes>
       </main>
     </div>
   );
+}
+
+function HomeRedirect() {
+  const { auth, isAuthenticated } = useAuth();
+  return <Navigate to={!isAuthenticated ? '/login' : auth.role === 'DRIVER' ? '/driver' : auth.role === 'ADMIN' ? '/admin' : '/dashboard'} replace />;
 }

@@ -20,6 +20,9 @@ export default function CreateBooking() {
   // BookingRequest fields: vehicleId, startDate, endDate (all @Future)
   const [startDate, setStartDate] = useState(tomorrowISO());
   const [endDate,   setEndDate]   = useState(daysFromNow(3));
+  const [source, setSource] = useState('');
+  const [destination, setDestination] = useState('');
+  const [passengerCount, setPassengerCount] = useState(1);
   const [submitting, setSub]      = useState(false);
   const [formError,  setFormErr]  = useState('');
   const [success,    setSuccess]  = useState('');
@@ -53,6 +56,10 @@ export default function CreateBooking() {
       setFormErr('End date must be after start date.');
       return;
     }
+    if (!source.trim() || !destination.trim()) { setFormErr('Source and destination are required.'); return; }
+    if (!Number.isInteger(Number(passengerCount)) || Number(passengerCount) < 1 || Number(passengerCount) > Number(vehicle.passengerCapacity || 4)) {
+      setFormErr(`Passenger count must be between 1 and ${vehicle.passengerCapacity || 4}.`); return;
+    }
 
     setSub(true);
     try {
@@ -63,6 +70,7 @@ export default function CreateBooking() {
         vehicleId: parseInt(vehicleId, 10),
         startDate,
         endDate,
+        source: source.trim(), destination: destination.trim(), passengerCount: Number(passengerCount),
       });
       setSuccess('Booking created successfully! Redirecting…');
       setTimeout(() => navigate('/bookings'), 1500);
@@ -116,6 +124,11 @@ export default function CreateBooking() {
             {formError && <div className="form-error-banner">{formError}</div>}
 
             <form onSubmit={handleSubmit} noValidate>
+              <div className="form-row">
+                <div className="form-group"><label className="form-label" htmlFor="source">Source *</label><input id="source" className="form-input" value={source} onChange={e => setSource(e.target.value)} required maxLength={200} /></div>
+                <div className="form-group"><label className="form-label" htmlFor="destination">Destination *</label><input id="destination" className="form-input" value={destination} onChange={e => setDestination(e.target.value)} required maxLength={200} /></div>
+              </div>
+              <div className="form-group"><label className="form-label" htmlFor="passengers">Passengers (max {vehicle.passengerCapacity || 4}) *</label><input id="passengers" className="form-input" type="number" min="1" max={vehicle.passengerCapacity || 4} value={passengerCount} onChange={e => setPassengerCount(e.target.value)} required /></div>
               <div className="form-row">
                 <div className="form-group">
                   <label htmlFor="startDate" className="form-label">

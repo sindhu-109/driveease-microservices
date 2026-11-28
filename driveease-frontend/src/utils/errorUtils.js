@@ -36,16 +36,21 @@ export const extractError = (error) => {
     return errors.map((e) => e.defaultMessage || e.message).join('. ');
   }
 
+  const status = error?.response?.status;
+  if (status === 403) {
+    const method = error?.config?.method?.toUpperCase() || 'REQUEST';
+    const url = error?.config?.url || 'the server';
+    return `${method} ${url} was denied by the server (HTTP 403).`;
+  }
+
   // Plain string body
   if (typeof error?.response?.data === 'string' && error.response.data) {
     return error.response.data;
   }
 
   // HTTP status messages
-  const status = error?.response?.status;
   if (status === 400) return 'Invalid request. Please check the form.';
   if (status === 401) return 'Session expired. Please log in again.';
-  if (status === 403) return 'You do not have permission to do this.';
   if (status === 404) return 'The requested resource was not found.';
   if (status === 409) return 'A conflict occurred. The resource may already exist.';
   if (status === 502 || status === 503) return 'A required service is temporarily unavailable. Please try again.';

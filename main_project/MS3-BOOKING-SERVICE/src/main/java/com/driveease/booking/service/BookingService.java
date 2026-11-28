@@ -12,6 +12,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.math.BigDecimal;
+import java.time.temporal.ChronoUnit;
 import org.springframework.http.HttpStatus;
 
 @Service
@@ -53,6 +55,12 @@ public class BookingService {
         if (!"AVAILABLE".equalsIgnoreCase(vehicle.getAvailabilityStatus())) {
             throw new BookingException(HttpStatus.CONFLICT, "Vehicle is currently not available");
         }
+        if (request.getSource() == null || request.getSource().isBlank() || request.getDestination() == null
+                || request.getDestination().isBlank() || request.getPassengerCount() == null
+                || request.getPassengerCount() < 1)
+            throw new BookingException(HttpStatus.BAD_REQUEST, "Source, destination and a positive passenger count are required");
+        if (vehicle.getPassengerCapacity() != null && request.getPassengerCount() > vehicle.getPassengerCapacity())
+            throw new BookingException(HttpStatus.BAD_REQUEST, "Passenger count exceeds vehicle capacity");
 
         List<Booking> overlappingBookings = bookingRepository.findOverlappingBookings(
                 request.getVehicleId(),
@@ -67,9 +75,15 @@ public class BookingService {
         Booking booking = new Booking();
         booking.setUserId(userId);
         booking.setVehicleId(request.getVehicleId());
+        booking.setAssignedDriverId(vehicle.getAssignedDriverId());
+        booking.setAssignedDriverName(vehicle.getAssignedDriverName());
         booking.setStartDate(request.getStartDate());
         booking.setEndDate(request.getEndDate());
         booking.setStatus("CONFIRMED");
+        booking.setSource(request.getSource().trim()); booking.setDestination(request.getDestination().trim());
+        booking.setPassengerCount(request.getPassengerCount());
+        long days = ChronoUnit.DAYS.between(request.getStartDate(), request.getEndDate());
+        booking.setTotalTripCost(vehicle.getRentalPrice().multiply(BigDecimal.valueOf(days)).setScale(2, java.math.RoundingMode.HALF_UP));
 
         try {
             vehicleClient.updateVehicleStatus(request.getVehicleId(), "RESERVED");
@@ -85,26 +99,31 @@ public class BookingService {
             throw e;
         }
 
-        return new BookingResponse(savedBooking);
+        return response(savedBooking);
     }
 
     public List<BookingResponse> getAllBookings() {
         return bookingRepository.findAll()
                 .stream()
-                .map(BookingResponse::new)
+                .map(this::response)
                 .toList();
     }
 
     public BookingResponse getBookingById(Long id, Long userId, boolean admin) {
         Booking booking = findAuthorized(id, userId, admin);
-        return new BookingResponse(booking);
+        return response(booking);
     }
 
     public List<BookingResponse> getBookingsByUser(Long userId) {
         return bookingRepository.findByUserId(userId)
                 .stream()
-                .map(BookingResponse::new)
+                .map(this::response)
                 .toList();
+    }
+
+    public List<BookingResponse> getBookingsByDriver(Long driverId) {
+        return bookingRepository.findByAssignedDriverIdOrderByStartDateDesc(driverId)
+                .stream().map(this::response).toList();
     }
 
     @Transactional
@@ -117,7 +136,7 @@ public class BookingService {
         updateVehicle(booking, "AVAILABLE");
         booking.setStatus("CANCELLED");
         try {
-            return new BookingResponse(bookingRepository.save(booking));
+            return response(bookingRepository.save(booking));
         } catch (RuntimeException e) {
             compensateVehicleStatus(booking.getVehicleId(), "RESERVED");
             throw e;
@@ -126,7 +145,12 @@ public class BookingService {
 
     @Transactional
     public BookingResponse startBooking(Long id, Long userId, boolean admin) {
-        Booking booking = findAuthorized(id, userId, admin);
+        return startBooking(id, userId, admin, false);
+    }
+
+    @Transactional
+    public BookingResponse startBooking(Long id, Long userId, boolean admin, boolean driver) {
+        Booking booking = findAuthorized(id, userId, admin, driver);
 
         if (!"CONFIRMED".equals(booking.getStatus())) {
             throw new BookingException(HttpStatus.CONFLICT, "Only confirmed bookings can be started");
@@ -139,7 +163,7 @@ public class BookingService {
         updateVehicle(booking, "RENTED");
         booking.setStatus("ACTIVE");
         try {
-            return new BookingResponse(bookingRepository.save(booking));
+            return response(bookingRepository.save(booking));
         } catch (RuntimeException e) {
             compensateVehicleStatus(booking.getVehicleId(), "RESERVED");
             throw e;
@@ -148,7 +172,12 @@ public class BookingService {
 
     @Transactional
     public BookingResponse returnVehicle(Long id, Long userId, boolean admin) {
-        Booking booking = findAuthorized(id, userId, admin);
+        return returnVehicle(id, userId, admin, false);
+    }
+
+    @Transactional
+    public BookingResponse returnVehicle(Long id, Long userId, boolean admin, boolean driver) {
+        Booking booking = findAuthorized(id, userId, admin, driver);
 
         if (!"ACTIVE".equals(booking.getStatus())) {
             throw new BookingException(HttpStatus.CONFLICT, "Only active bookings can be returned");
@@ -156,7 +185,7 @@ public class BookingService {
         updateVehicle(booking, "AVAILABLE");
         booking.setStatus("COMPLETED");
         try {
-            return new BookingResponse(bookingRepository.save(booking));
+            return response(bookingRepository.save(booking));
         } catch (RuntimeException e) {
             compensateVehicleStatus(booking.getVehicleId(), "RENTED");
             throw e;
@@ -164,9 +193,16 @@ public class BookingService {
     }
 
     private Booking findAuthorized(Long id, Long userId, boolean admin) {
+        return findAuthorized(id, userId, admin, false);
+    }
+
+    private Booking findAuthorized(Long id, Long userId, boolean admin, boolean driver) {
         Booking booking = bookingRepository.findById(id).orElseThrow(() ->
                 new BookingException(HttpStatus.NOT_FOUND, "Booking not found"));
-        if (!admin && !booking.getUserId().equals(userId)) {
+        boolean allowed = admin || (driver
+                ? userId.equals(booking.getAssignedDriverId())
+                : userId.equals(booking.getUserId()));
+        if (!allowed) {
             throw new BookingException(HttpStatus.FORBIDDEN, "You are not allowed to access this booking");
         }
         return booking;
@@ -182,5 +218,12 @@ public class BookingService {
     private void compensateVehicleStatus(Long vehicleId, String status) {
         try { vehicleClient.updateVehicleStatus(vehicleId, status); }
         catch (FeignException ignored) { /* downstream state is reconciled by retrying the booking action */ }
+    }
+
+    private BookingResponse response(Booking booking) {
+        BookingResponse response = new BookingResponse(booking);
+        try { response.setVehicle(vehicleClient.getVehicle(booking.getVehicleId())); }
+        catch (FeignException ignored) { /* booking remains readable if vehicle service is temporarily unavailable */ }
+        return response;
     }
 }

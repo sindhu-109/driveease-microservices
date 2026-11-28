@@ -1,11 +1,12 @@
 # ADMIN signup
 
-The signup page allows selecting either `USER` or `ADMIN`. The User Service
-stores the selected supported role, and signin returns that role in the JWT.
-No invitation code or manual database promotion is needed for this college
-project.
+Public signup supports `USER` and `ADMIN` accounts. An `ADMIN` creates `DRIVER`
+accounts from **Manage Drivers**; drivers do not self-register or select a
+privileged role from the public signup page. The User Service hashes passwords
+with its existing BCrypt encoder, and signin returns the stored role in the JWT.
 
 To create an administrator, open **Create Account**, choose **Admin**, enter a
 username and password, and submit. Sign in with that account; the frontend
 redirects ADMIN users to `/admin`. Admin API permissions are still enforced by
-the backend services.
+the backend services. Drivers use the same login page and are redirected to
+`/driver`.

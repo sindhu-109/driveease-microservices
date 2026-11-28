@@ -9,6 +9,10 @@ public class VehicleResponse {
     private String model;
     private String availabilityStatus;
     private BigDecimal rentalPrice;
+    private Integer passengerCapacity;
+    private Long assignedDriverId;
+    private String assignedDriverName;
+    private String registrationNumber;
 
     public VehicleResponse() {
     }
@@ -52,4 +56,12 @@ public class VehicleResponse {
     public void setRentalPrice(BigDecimal rentalPrice) {
         this.rentalPrice = rentalPrice;
     }
+    public Integer getPassengerCapacity() { return passengerCapacity; }
+    public void setPassengerCapacity(Integer passengerCapacity) { this.passengerCapacity = passengerCapacity; }
+    public Long getAssignedDriverId() { return assignedDriverId; }
+    public void setAssignedDriverId(Long assignedDriverId) { this.assignedDriverId = assignedDriverId; }
+    public String getAssignedDriverName() { return assignedDriverName; }
+    public void setAssignedDriverName(String assignedDriverName) { this.assignedDriverName = assignedDriverName; }
+    public String getRegistrationNumber() { return registrationNumber; }
+    public void setRegistrationNumber(String registrationNumber) { this.registrationNumber = registrationNumber; }
 }

@@ -98,6 +98,11 @@ export default function BookingDetails() {
               <MetaRow icon={<Hash size={16}/>}      label="Booking ID"  value={`#${booking.bookingId}`} />
               <MetaRow icon={<User size={16}/>}      label="User ID"     value={`#${booking.userId}`} />
               <MetaRow icon={<Car size={16}/>}       label="Vehicle ID"  value={`#${booking.vehicleId}`} />
+              <MetaRow icon={<Car size={16}/>} label="Source" value={booking.source} />
+              <MetaRow icon={<Car size={16}/>} label="Destination" value={booking.destination} />
+              <MetaRow icon={<User size={16}/>} label="Passengers" value={booking.passengerCount} />
+              <MetaRow icon={<Car size={16}/>} label="Trip Cost" value={`$${Number(booking.totalTripCost || 0).toFixed(2)}`} />
+              <MetaRow icon={<Car size={16}/>} label="Assigned Driver" value={booking.vehicle?.assignedDriverName || 'Not assigned'} />
               <MetaRow icon={<Calendar size={16}/>}  label="Start Date"  value={formatDate(booking.startDate)} />
               <MetaRow icon={<Calendar size={16}/>}  label="End Date"    value={formatDate(booking.endDate)} />
               {vehicle && (

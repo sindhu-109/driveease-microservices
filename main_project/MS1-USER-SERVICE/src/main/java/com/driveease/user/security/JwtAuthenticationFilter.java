@@ -20,6 +20,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     public JwtAuthenticationFilter(JwtService jwtService) { this.jwtService = jwtService; }
 
     @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        String path = request.getServletPath();
+        return "/ms1/signup".equals(path) || "/ms1/signin".equals(path);
+    }
+
+    @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
         String header = request.getHeader("Authorization");
@@ -28,11 +34,14 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             try {
                 if (!jwtService.isTokenValid(token)) throw new IllegalArgumentException("Invalid token");
                 String role = jwtService.extractRole(token);
-                if (role == null || !List.of("USER", "ADMIN").contains(role)) throw new IllegalArgumentException("Invalid role");
+                Long userId = jwtService.extractUserId(token);
+                if (role == null || userId == null || !List.of("USER", "ADMIN", "DRIVER").contains(role)) throw new IllegalArgumentException("Invalid role or user ID");
                 String username = jwtService.extractUsername(token);
                 var auth = new UsernamePasswordAuthenticationToken(username, null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + role)));
                 SecurityContextHolder.getContext().setAuthentication(auth);
+                request.setAttribute("userId", userId);
+                request.setAttribute("role", role);
             } catch (RuntimeException ex) {
                 SecurityContextHolder.clearContext();
             }

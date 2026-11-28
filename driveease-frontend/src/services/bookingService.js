@@ -97,3 +97,5 @@ export const returnVehicle = async (id) => {
   const response = await api.put(`/ms3/bookings/${id}/return`);
   return response.data;
 };
+
+export const getMyAssignedTrips = async () => (await api.get('/ms3/bookings/driver/assigned')).data;

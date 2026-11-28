@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Car, Eye, EyeOff, LogIn } from 'lucide-react';
 import { signin } from '../services/authService';
-import { useAuth } from '../context/AuthContext';
+import { useAuth } from '../context/useAuth';
 import { extractError } from '../utils/errorUtils';
 import { ROLES } from '../utils/auth';
 
@@ -39,14 +39,15 @@ export default function Login() {
       // Determine redirect target based on role returned by the backend:
       //   ADMIN → /admin
       //   USER  → /dashboard (or the page they were trying to reach)
-      if (data.role === ROLES.ADMIN) {
+      if (data.role === ROLES.DRIVER) {
+        navigate('/driver', { replace: true });
+      } else if (data.role === ROLES.ADMIN) {
         navigate('/admin', { replace: true });
       } else {
         // If the user was redirected here from a protected page, send them back
         const from = location.state?.from?.pathname;
         // Only honour 'from' if it's not an admin route (USER cannot access /admin)
-        const destination =
-          from && !from.startsWith('/admin') ? from : '/dashboard';
+        const destination = from && !from.startsWith('/admin') && !from.startsWith('/driver') ? from : '/dashboard';
         navigate(destination, { replace: true });
       }
     } catch (err) {

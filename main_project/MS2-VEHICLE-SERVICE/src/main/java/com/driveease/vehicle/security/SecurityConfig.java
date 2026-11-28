@@ -58,13 +58,15 @@ public class SecurityConfig {
                 ).permitAll()
 
                 // READ operations — any authenticated user (USER, ADMIN, or SERVICE)
-                .requestMatchers(HttpMethod.GET, "/ms2/vehicles/**").authenticated()
+                .requestMatchers(HttpMethod.GET, "/ms2/vehicles/driver/assigned").hasRole("DRIVER")
+                .requestMatchers(HttpMethod.GET, "/ms2/vehicles/**").hasAnyRole("USER", "ADMIN", "SERVICE")
 
                 // Vehicle status update — ADMIN or internal BOOKING-SERVICE
                 // ROLE_SERVICE is granted by InternalServiceFilter when the
                 // correct X-Internal-Service-Secret header is present.
                 .requestMatchers(HttpMethod.PUT, "/ms2/vehicles/*/status")
                     .hasAnyRole("ADMIN", "SERVICE")
+                .requestMatchers(HttpMethod.PUT, "/ms2/vehicles/*/driver").hasRole("ADMIN")
 
                 // All other WRITE operations — ADMIN only
                 .requestMatchers(HttpMethod.POST,   "/ms2/vehicles/**").hasRole("ADMIN")

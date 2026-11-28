@@ -2,15 +2,16 @@ import { useEffect, useState, useCallback } from 'react';
 import { Plus, RefreshCw, Search } from 'lucide-react';
 import {
   getAllVehicles, createVehicle, updateVehicle,
-  deleteVehicle, updateVehicleStatus,
+  deleteVehicle, updateVehicleStatus, assignDriver,
 } from '../services/vehicleService';
 import Loading from '../components/Loading';
 import ErrorMessage from '../components/ErrorMessage';
 import ConfirmDialog from '../components/ConfirmDialog';
 import { extractError } from '../utils/errorUtils';
+import { getDrivers } from '../services/authService';
 
 // VehicleRequest fields: type, model, rentalPrice (no availabilityStatus)
-const EMPTY_FORM = { type: '', model: '', rentalPrice: '' };
+const EMPTY_FORM = { type: '', model: '', registrationNumber: '', passengerCapacity: 4, rentalPrice: '' };
 const STATUS_OPTIONS = ['AVAILABLE', 'RESERVED', 'RENTED', 'MAINTENANCE'];
 
 export default function ManageVehicles() {
@@ -26,6 +27,8 @@ export default function ManageVehicles() {
   const [formErr, setFormErr] = useState('');
 
   const [delConfirm, setDelConfirm] = useState({ open: false, vehicle: null });
+  const [driverForms, setDriverForms] = useState({});
+  const [drivers, setDrivers] = useState([]);
 
   const load = useCallback(async () => {
     setLoading(true); setError('');
@@ -40,6 +43,8 @@ export default function ManageVehicles() {
     return () => clearTimeout(timer);
   }, [load]);
 
+  useEffect(() => { getDrivers().then(setDrivers).catch(() => setActErr('Could not load driver accounts.')); }, []);
+
   const filtered = vehicles.filter(v =>
     !search.trim() ||
     v.model?.toLowerCase().includes(search.toLowerCase()) ||
@@ -49,7 +54,7 @@ export default function ManageVehicles() {
   /* ── Modal ── */
   const openCreate = () => { setForm(EMPTY_FORM); setFormErr(''); setModal({ open: true, mode: 'create', vehicle: null }); };
   const openEdit   = (v) => {
-    setForm({ type: v.type, model: v.model, rentalPrice: String(v.rentalPrice) });
+    setForm({ type: v.type, model: v.model, registrationNumber: v.registrationNumber || '', passengerCapacity: v.passengerCapacity || 4, rentalPrice: String(v.rentalPrice) });
     setFormErr('');
     setModal({ open: true, mode: 'edit', vehicle: v });
   };
@@ -64,7 +69,9 @@ export default function ManageVehicles() {
 
     setSaving(true);
     try {
-      const payload = { type: form.type.trim(), model: form.model.trim(), rentalPrice: price };
+      const capacity = Number(form.passengerCapacity);
+      if (!Number.isInteger(capacity) || capacity < 1 || capacity > 100) { setFormErr('Passenger capacity must be between 1 and 100.'); return; }
+      const payload = { type: form.type.trim(), model: form.model.trim(), registrationNumber: form.registrationNumber.trim() || null, passengerCapacity: capacity, rentalPrice: price };
       if (modal.mode === 'create') {
         await createVehicle(payload);    // POST /ms2/vehicles
       } else {
@@ -84,6 +91,12 @@ export default function ManageVehicles() {
       await updateVehicleStatus(vehicle.vehicleId, newStatus);
       await load();
     } catch (err) { setActErr(extractError(err)); }
+  };
+
+  const handleAssignDriver = async (vehicle) => {
+    const form = driverForms[vehicle.vehicleId] || {};
+    try { await assignDriver(vehicle.vehicleId, Number(form.id)); await load(); }
+    catch (err) { setActErr(extractError(err)); }
   };
 
   /* ── Delete ── */
@@ -129,12 +142,12 @@ export default function ManageVehicles() {
             <thead>
               <tr>
                 <th>ID</th><th>Type</th><th>Model</th>
-                <th>Rental Price</th><th>Status</th><th>Actions</th>
+                <th>Rental Price</th><th>Status</th><th>Driver Assignment</th><th>Actions</th>
               </tr>
             </thead>
             <tbody>
               {filtered.length === 0
-                ? <tr><td colSpan={6} className="table-empty">No vehicles found.</td></tr>
+                ? <tr><td colSpan={7} className="table-empty">No vehicles found.</td></tr>
                 : filtered.map((v) => (
                   <tr key={v.vehicleId}>
                     <td className="td-id">{v.vehicleId}</td>
@@ -151,6 +164,7 @@ export default function ManageVehicles() {
                         {STATUS_OPTIONS.map(s => <option key={s} value={s}>{s}</option>)}
                       </select>
                     </td>
+                    <td><span>{v.assignedDriverName || 'Unassigned'}</span><select aria-label="Select driver" className="form-input" style={{width:145}} value={driverForms[v.vehicleId]?.id ?? ''} onChange={e => setDriverForms(p => ({...p, [v.vehicleId]: {...p[v.vehicleId], id:e.target.value}}))}><option value="">Select driver</option>{drivers.map(d => <option key={d.driverId} value={d.driverId}>{d.username} (#{d.driverId})</option>)}</select><button className="btn btn-secondary btn-sm" disabled={!driverForms[v.vehicleId]?.id || v.availabilityStatus !== 'AVAILABLE'} onClick={() => handleAssignDriver(v)}>Assign</button></td>
                     <td className="td-actions">
                       <button className="btn btn-ghost btn-sm" onClick={() => openEdit(v)}>Edit</button>
                       <button className="btn btn-danger btn-sm"
@@ -188,6 +202,17 @@ export default function ManageVehicles() {
                   value={form.model}
                   onChange={(e) => { setFormErr(''); setForm(p => ({ ...p, model: e.target.value })); }}
                   disabled={saving} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Registration Number</label>
+                <input name="registrationNumber" type="text" className="form-input" maxLength={30}
+                  value={form.registrationNumber || ''}
+                  onChange={(e) => setForm(p => ({ ...p, registrationNumber: e.target.value }))} disabled={saving} />
+              </div>
+              <div className="form-group">
+                <label className="form-label">Passenger Capacity *</label>
+                <input name="passengerCapacity" type="number" className="form-input" min="1" max="100"
+                  value={form.passengerCapacity} onChange={e => setForm(p => ({ ...p, passengerCapacity: e.target.value }))} disabled={saving} required />
               </div>
               <div className="form-group">
                 <label className="form-label">Rental Price (per day) *</label>

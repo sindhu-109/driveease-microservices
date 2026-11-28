@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Car, CheckCircle, XCircle, Clock, Activity, ArrowRight, Settings, BookOpen } from 'lucide-react';
+import { Car, CheckCircle, XCircle, Clock, Activity, ArrowRight, Settings, BookOpen, Users } from 'lucide-react';
 import { getAllVehicles } from '../services/vehicleService';
 import { getAllBookings } from '../services/bookingService';
 import { VEHICLE_STATUS, BOOKING_STATUS } from '../utils/auth';
@@ -83,6 +83,7 @@ export default function AdminDashboard() {
                 description="View all bookings across all users. Start, return, or cancel."
                 icon={<BookOpen size={28}/>}
                 onClick={() => navigate('/admin/bookings')} />
+              <ActionCard title="Manage Drivers" description="Create driver accounts and review available drivers." icon={<Users size={28}/>} onClick={() => navigate('/admin/drivers')} />
             </div>
           </div>
         </>

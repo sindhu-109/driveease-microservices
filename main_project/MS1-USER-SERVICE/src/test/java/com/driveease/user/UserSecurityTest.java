@@ -5,6 +5,7 @@ import com.driveease.user.security.JwtAuthenticationFilter;
 import com.driveease.user.security.JwtService;
 import com.driveease.user.security.SecurityConfig;
 import com.driveease.user.dto.SignupResponse;
+import com.driveease.user.dto.AuthResponse;
 import com.driveease.user.service.UserService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,7 @@ class UserSecurityTest {
         when(userService.signup(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new SignupResponse("ok", "new-user", "USER"));
         mvc.perform(post("/ms1/signup").contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer stale-browser-token")
                         .content("{\"username\":\"new-user\",\"password\":\"password123\",\"role\":\"USER\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("new-user"))
@@ -45,9 +47,21 @@ class UserSecurityTest {
         when(userService.signup(org.mockito.ArgumentMatchers.any()))
                 .thenReturn(new SignupResponse("ok", "new-admin", "ADMIN"));
         mvc.perform(post("/ms1/signup").contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer stale-browser-token")
                         .content("{\"username\":\"new-admin\",\"password\":\"password123\",\"role\":\"ADMIN\"}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.username").value("new-admin"))
+                .andExpect(jsonPath("$.role").value("ADMIN"));
+    }
+
+    @Test
+    void signinIsPublicEvenWhenBrowserHasAStaleToken() throws Exception {
+        when(userService.signin(org.mockito.ArgumentMatchers.any()))
+                .thenReturn(new AuthResponse("test-jwt", "admin", "ADMIN"));
+        mvc.perform(post("/ms1/signin").contentType(MediaType.APPLICATION_JSON)
+                        .header("Authorization", "Bearer stale-browser-token")
+                        .content("{\"username\":\"admin\",\"password\":\"password123\"}"))
+                .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ADMIN"));
     }
 
@@ -63,5 +77,13 @@ class UserSecurityTest {
         String token = jwtService.generateToken(7L, "alice", "USER");
         mvc.perform(get("/ms1/profile").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void profileAcceptsValidDriverToken() throws Exception {
+        String token = jwtService.generateToken(8L, "driver", "DRIVER");
+        mvc.perform(get("/ms1/profile").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("DRIVER"));
     }
 }

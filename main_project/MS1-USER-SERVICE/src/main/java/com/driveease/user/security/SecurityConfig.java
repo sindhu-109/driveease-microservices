@@ -54,6 +54,8 @@ public class SecurityConfig {
                     "/v3/api-docs/**"
                 ).permitAll()
 
+                .requestMatchers("/ms1/drivers/**").hasRole("ADMIN")
+
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

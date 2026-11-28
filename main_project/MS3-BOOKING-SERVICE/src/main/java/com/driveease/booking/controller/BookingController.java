@@ -48,6 +48,11 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.getBookingsByUser(userId));
     }
 
+    @GetMapping("/driver/assigned")
+    public ResponseEntity<List<BookingResponse>> getAssignedTrips(HttpServletRequest request) {
+        return ResponseEntity.ok(bookingService.getBookingsByDriver(getUserId(request)));
+    }
+
     @PutMapping("/{id}/cancel")
     public ResponseEntity<BookingResponse> cancelBooking(@PathVariable Long id, HttpServletRequest httpRequest) {
         Long userId = getUserId(httpRequest);
@@ -57,13 +62,13 @@ public class BookingController {
     @PutMapping("/{id}/start")
     public ResponseEntity<BookingResponse> startBooking(@PathVariable Long id, HttpServletRequest httpRequest) {
         Long userId = getUserId(httpRequest);
-        return ResponseEntity.ok(bookingService.startBooking(id, userId, isAdmin(httpRequest)));
+        return ResponseEntity.ok(bookingService.startBooking(id, userId, isAdmin(httpRequest), isDriver(httpRequest)));
     }
 
     @PutMapping("/{id}/return")
     public ResponseEntity<BookingResponse> returnVehicle(@PathVariable Long id, HttpServletRequest httpRequest) {
         Long userId = getUserId(httpRequest);
-        return ResponseEntity.ok(bookingService.returnVehicle(id, userId, isAdmin(httpRequest)));
+        return ResponseEntity.ok(bookingService.returnVehicle(id, userId, isAdmin(httpRequest), isDriver(httpRequest)));
     }
 
     private Long getUserId(HttpServletRequest request) {
@@ -81,5 +86,9 @@ public class BookingController {
 
     private boolean isAdmin(HttpServletRequest request) {
         return "ADMIN".equals(request.getAttribute("role"));
+    }
+
+    private boolean isDriver(HttpServletRequest request) {
+        return "DRIVER".equals(request.getAttribute("role"));
     }
 }

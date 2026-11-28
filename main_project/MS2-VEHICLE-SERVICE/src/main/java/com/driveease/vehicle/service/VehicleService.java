@@ -4,6 +4,8 @@ import com.driveease.vehicle.dto.VehicleRequest;
 import com.driveease.vehicle.dto.VehicleResponse;
 import com.driveease.vehicle.entity.Vehicle;
 import com.driveease.vehicle.repository.VehicleRepository;
+import com.driveease.vehicle.client.DriverClient;
+import feign.FeignException;
 
 import org.springframework.stereotype.Service;
 
@@ -14,9 +16,11 @@ import org.springframework.http.HttpStatus;
 public class VehicleService {
 
     private final VehicleRepository vehicleRepository;
+    private final DriverClient driverClient;
 
-    public VehicleService(VehicleRepository vehicleRepository) {
+    public VehicleService(VehicleRepository vehicleRepository, DriverClient driverClient) {
         this.vehicleRepository = vehicleRepository;
+        this.driverClient = driverClient;
     }
 
     public VehicleResponse createVehicle(VehicleRequest request) {
@@ -25,7 +29,9 @@ public class VehicleService {
 
         vehicle.setType(request.getType());
         vehicle.setModel(request.getModel());
+        vehicle.setRegistrationNumber(request.getRegistrationNumber());
         vehicle.setRentalPrice(request.getRentalPrice());
+        if (request.getPassengerCapacity() != null) vehicle.setPassengerCapacity(request.getPassengerCapacity());
         vehicle.setAvailabilityStatus("AVAILABLE");
 
         Vehicle savedVehicle = vehicleRepository.save(vehicle);
@@ -60,7 +66,9 @@ public class VehicleService {
 
         vehicle.setType(request.getType());
         vehicle.setModel(request.getModel());
+        vehicle.setRegistrationNumber(request.getRegistrationNumber());
         vehicle.setRentalPrice(request.getRentalPrice());
+        if (request.getPassengerCapacity() != null) vehicle.setPassengerCapacity(request.getPassengerCapacity());
 
         Vehicle updatedVehicle = vehicleRepository.save(vehicle);
 
@@ -115,5 +123,28 @@ public class VehicleService {
         Vehicle updatedVehicle = vehicleRepository.save(vehicle);
 
         return new VehicleResponse(updatedVehicle);
+    }
+
+    public VehicleResponse assignDriver(Long vehicleId, Long driverId) {
+        Vehicle vehicle = vehicleRepository.findById(vehicleId).orElseThrow(() ->
+                new VehicleException(HttpStatus.NOT_FOUND, "Vehicle not found"));
+        if (!"AVAILABLE".equalsIgnoreCase(vehicle.getAvailabilityStatus()))
+            throw new VehicleException(HttpStatus.CONFLICT, "Driver can only be assigned to an available vehicle");
+        if (driverId == null || driverId <= 0)
+            throw new VehicleException(HttpStatus.BAD_REQUEST, "Valid driver ID is required");
+        try {
+            var driver = driverClient.getDriver(driverId);
+            vehicle.setAssignedDriverId(driver.getDriverId()); vehicle.setAssignedDriverName(driver.getDriverName());
+        } catch (FeignException.NotFound e) {
+            throw new VehicleException(HttpStatus.BAD_REQUEST, "Driver account not found or account is not a DRIVER");
+        } catch (FeignException e) {
+            throw new VehicleException(HttpStatus.SERVICE_UNAVAILABLE, "User Service is unavailable");
+        }
+        return new VehicleResponse(vehicleRepository.save(vehicle));
+    }
+
+    public List<VehicleResponse> getAssignedVehicles(Long driverId) {
+        return vehicleRepository.findByAssignedDriverIdOrderByVehicleIdAsc(driverId)
+                .stream().map(VehicleResponse::new).toList();
     }
 }

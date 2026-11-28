@@ -9,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
 import java.time.LocalDate;
+import java.math.BigDecimal;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -40,6 +41,8 @@ class BookingServiceTest {
         BookingService service = new BookingService(repository, client);
         var vehicle = new com.driveease.booking.dto.VehicleResponse();
         vehicle.setAvailabilityStatus("AVAILABLE");
+        vehicle.setRentalPrice(new BigDecimal("40.00"));
+        vehicle.setPassengerCapacity(4);
         Mockito.when(client.getVehicle(1L)).thenReturn(vehicle);
         Mockito.when(repository.findOverlappingBookings(Mockito.eq(1L), Mockito.any(), Mockito.any()))
                 .thenReturn(java.util.List.of());
@@ -48,12 +51,28 @@ class BookingServiceTest {
         request.setVehicleId(1L);
         request.setStartDate(LocalDate.now().plusDays(2));
         request.setEndDate(LocalDate.now().plusDays(3));
+        request.setSource("Pune"); request.setDestination("Mumbai"); request.setPassengerCount(2);
 
         var result = service.createBooking(10L, request);
 
         assertEquals("CONFIRMED", result.getStatus());
+        assertEquals(new BigDecimal("40.00"), result.getTotalTripCost());
+        assertEquals("Pune", result.getSource());
         Mockito.verify(client).updateVehicleStatus(1L, "RESERVED");
         Mockito.verify(repository).lockVehicle(1L);
+    }
+
+    @Test
+    void bookingRejectsPassengerCountAboveVehicleCapacity() {
+        BookingRepository repository = Mockito.mock(BookingRepository.class);
+        VehicleClient client = Mockito.mock(VehicleClient.class);
+        var vehicle = new com.driveease.booking.dto.VehicleResponse();
+        vehicle.setAvailabilityStatus("AVAILABLE"); vehicle.setPassengerCapacity(2);
+        Mockito.when(client.getVehicle(1L)).thenReturn(vehicle);
+        BookingRequest request = new BookingRequest(); request.setVehicleId(1L);
+        request.setStartDate(LocalDate.now().plusDays(2)); request.setEndDate(LocalDate.now().plusDays(3));
+        request.setSource("Pune"); request.setDestination("Mumbai"); request.setPassengerCount(3);
+        assertThrows(com.driveease.booking.service.BookingException.class, () -> new BookingService(repository, client).createBooking(1L, request));
     }
 
     @Test
@@ -68,5 +87,23 @@ class BookingServiceTest {
         assertThrows(com.driveease.booking.service.BookingException.class,
                 () -> service.getBookingById(5L, 20L, false));
         assertEquals(10L, service.getBookingById(5L, 20L, true).getUserId());
+    }
+
+    @Test
+    void onlyAssignedDriverCanStartTheirBooking() {
+        BookingRepository repository = Mockito.mock(BookingRepository.class);
+        VehicleClient client = Mockito.mock(VehicleClient.class);
+        Booking booking = new Booking();
+        booking.setBookingId(8L); booking.setUserId(40L); booking.setVehicleId(3L);
+        booking.setAssignedDriverId(22L); booking.setStartDate(LocalDate.now());
+        booking.setStatus("CONFIRMED");
+        Mockito.when(repository.findById(8L)).thenReturn(java.util.Optional.of(booking));
+        Mockito.when(repository.save(Mockito.any())).thenAnswer(invocation -> invocation.getArgument(0));
+        BookingService service = new BookingService(repository, client);
+
+        assertThrows(com.driveease.booking.service.BookingException.class,
+                () -> service.startBooking(8L, 23L, false, true));
+        assertEquals("ACTIVE", service.startBooking(8L, 22L, false, true).getStatus());
+        Mockito.verify(client).updateVehicleStatus(3L, "RENTED");
     }
 }

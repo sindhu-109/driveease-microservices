@@ -22,6 +22,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,6 +59,15 @@ class VehicleSecurityTest {
                         .header("X-Internal-Service-Secret", INTERNAL_SECRET))
                 .andExpect(status().isOk());
         verify(vehicleService).updateStatus(1L, "RESERVED", true);
+    }
+
+    @Test
+    void driverCanOnlyReadOwnAssignedVehicleEndpoint() throws Exception {
+        String driver = token("DRIVER");
+        mvc.perform(get("/ms2/vehicles/driver/assigned").header("Authorization", "Bearer " + driver))
+                .andExpect(status().isOk());
+        mvc.perform(get("/ms2/vehicles").header("Authorization", "Bearer " + driver))
+                .andExpect(status().isForbidden());
     }
 
     private String token(String role) {

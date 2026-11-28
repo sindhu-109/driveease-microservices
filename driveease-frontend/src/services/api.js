@@ -1,7 +1,9 @@
 /**
  * api.js — Central Axios instance for DriveEase frontend.
  *
- * All requests go through Vite proxy → API Gateway :8000, which routes:
+ * Development requests use the local API Gateway loopback address; production
+ * defaults to same-origin, with VITE_API_BASE_URL available for deployment.
+ * Gateway routes:
  *   /ms1/**  → User Service    :8001
  *   /ms2/**  → Vehicle Service :8002
  *   /ms3/**  → Booking Service :8003
@@ -20,7 +22,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: '/',
+  baseURL: import.meta.env.VITE_API_BASE_URL || (import.meta.env.DEV ? 'http://127.0.0.1:8000' : '/'),
   headers: {
     'Content-Type': 'application/json',
   },
@@ -29,7 +31,10 @@ const api = axios.create({
 // ── Request interceptor: attach Bearer token ──────────────────
 api.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('token');
+    const skipAuth = config.skipAuth;
+    const token = skipAuth ? null : localStorage.getItem('token');
+    if (skipAuth) delete config.headers.Authorization;
+    delete config.skipAuth;
     if (token) {
       config.headers['Authorization'] = `Bearer ${token}`;
     }

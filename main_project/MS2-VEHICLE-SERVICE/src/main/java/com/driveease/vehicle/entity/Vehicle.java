@@ -19,11 +19,20 @@ public class Vehicle {
     @Column(nullable = false, length = 100)
     private String model;
 
+    @Column(name = "registration_number", length = 30)
+    private String registrationNumber;
+
     @Column(name = "availability_status", nullable = false, length = 30)
     private String availabilityStatus;
 
     @Column(name = "rental_price", nullable = false, precision = 10, scale = 2)
     private BigDecimal rentalPrice;
+    @Column(name = "passenger_capacity")
+    private Integer passengerCapacity = 4;
+    @Column(name = "assigned_driver_id")
+    private Long assignedDriverId;
+    @Column(name = "assigned_driver_name", length = 100)
+    private String assignedDriverName;
 
     public Vehicle() {
     }
@@ -63,6 +72,8 @@ public class Vehicle {
     public void setModel(String model) {
         this.model = model;
     }
+    public String getRegistrationNumber() { return registrationNumber; }
+    public void setRegistrationNumber(String registrationNumber) { this.registrationNumber = registrationNumber; }
 
     public String getAvailabilityStatus() {
         return availabilityStatus;
@@ -79,4 +90,10 @@ public class Vehicle {
     public void setRentalPrice(BigDecimal rentalPrice) {
         this.rentalPrice = rentalPrice;
     }
+    public Integer getPassengerCapacity() { return passengerCapacity; }
+    public void setPassengerCapacity(Integer passengerCapacity) { this.passengerCapacity = passengerCapacity; }
+    public Long getAssignedDriverId() { return assignedDriverId; }
+    public void setAssignedDriverId(Long assignedDriverId) { this.assignedDriverId = assignedDriverId; }
+    public String getAssignedDriverName() { return assignedDriverName; }
+    public void setAssignedDriverName(String assignedDriverName) { this.assignedDriverName = assignedDriverName; }
 }

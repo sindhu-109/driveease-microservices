@@ -1,4 +1,5 @@
-import { createContext, useContext, useState, useCallback } from 'react';
+import { useState, useCallback } from 'react';
+import AuthContext from './auth-context';
 import { storeAuth, clearAuth, getAuthState } from '../services/authService';
 import { ROLES } from '../utils/auth';
 
@@ -8,14 +9,12 @@ import { ROLES } from '../utils/auth';
  * Auth state shape (from localStorage):
  *   token     string   JWT Bearer token
  *   username  string   from AuthResponse.username
- *   role      string   "USER" | "ADMIN"  from AuthResponse.role
+ *   role      string   "USER" | "DRIVER" | "ADMIN" from AuthResponse.role
  *   userId    string   extracted from JWT payload.userId (Long as string)
  *
  * isAdmin: role === "ADMIN"
- * The backend stores the selected USER or ADMIN signup role.
+ * Public signup creates USER/ADMIN accounts; ADMIN creates DRIVER accounts.
  */
-
-const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [auth, setAuth] = useState(() => {
@@ -41,16 +40,11 @@ export function AuthProvider({ children }) {
 
   const isAuthenticated = Boolean(auth.token);
   const isAdmin = auth.role === ROLES.ADMIN;
+  const isDriver = auth.role === ROLES.DRIVER;
 
   return (
-    <AuthContext.Provider value={{ auth, login, logout, isAuthenticated, isAdmin }}>
+    <AuthContext.Provider value={{ auth, login, logout, isAuthenticated, isAdmin, isDriver }}>
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  const ctx = useContext(AuthContext);
-  if (!ctx) throw new Error('useAuth must be used inside <AuthProvider>');
-  return ctx;
 }

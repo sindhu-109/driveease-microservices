@@ -1,0 +1,7 @@
+import { useEffect, useState } from 'react';
+import { useAuth } from '../context/useAuth'; import { getMyAssignedVehicles } from '../services/vehicleService'; import { getMyAssignedTrips } from '../services/bookingService'; import Loading from '../components/Loading'; import ErrorMessage from '../components/ErrorMessage';
+export default function DriverProfile() {
+  const { auth } = useAuth(); const [related, setRelated] = useState(null); const [error, setError] = useState('');
+  useEffect(() => { Promise.all([getMyAssignedVehicles(), getMyAssignedTrips()]).then(([vehicles, trips]) => setRelated({ vehicles, trips })).catch(() => setError('Could not load profile details.')); }, []);
+  return <div className="page"><div className="page-header"><div><h1 className="page-title">My Profile</h1><p className="page-subtitle">Your DriveEase driver account.</p></div></div>{error && <ErrorMessage message={error} />}{!related && !error && <Loading message="Loading profile…" />}{related && <div className="detail-card detail-body"><p><strong>Driver ID:</strong> {auth.userId}</p><p><strong>Username:</strong> {auth.username}</p><p><strong>Role:</strong> DRIVER</p><p><strong>Assigned vehicles:</strong> {related.vehicles.map(v => `${v.model} (#${v.vehicleId})`).join(', ') || 'None'}</p><p><strong>Assigned trips:</strong> {related.trips.map(t => `#${t.bookingId} · ${t.source} to ${t.destination} · ${t.status} · ${t.assignedDriverName || 'Driver name not available'}`).join('; ') || 'None'}</p></div>}</div>;
+}

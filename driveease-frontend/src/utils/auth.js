@@ -36,6 +36,7 @@ export const BOOKING_STATUS = {
 export const ROLES = {
   USER:  'USER',
   ADMIN: 'ADMIN',
+  DRIVER: 'DRIVER',
 };
 
 // localStorage accessors

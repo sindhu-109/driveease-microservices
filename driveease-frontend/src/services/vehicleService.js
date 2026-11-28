@@ -1,24 +1,4 @@
-/**
- * vehicleService.js — Vehicle Service (MS2) API calls.
- *
- * All requests use the /ms2 route through the configured gateway or Vite proxy.
- *
- * Authentication: Authorization: Bearer <token>  (handled by api.js)
- *
- * Vehicle entity fields:
- *   vehicleId         Long
- *   type              String   e.g. "CAR", "TRUCK", "VAN"
- *   model             String   e.g. "Toyota Camry"
- *   availabilityStatus String  "AVAILABLE" | "RESERVED" | "RENTED" | "MAINTENANCE"
- *   rentalPrice       BigDecimal
- *
- * VehicleRequest body (create / update):
- *   { type, model, rentalPrice }
- *   (availabilityStatus is managed by the service, not sent in create/update)
- *
- * Status update:
- *   PUT /ms2/vehicles/{id}/status?status=AVAILABLE|RESERVED|RENTED
- */
+
 
 import api from './api';
 
@@ -79,3 +59,10 @@ export const updateVehicleStatus = async (id, status) => {
   });
   return response.data;
 };
+
+export const assignDriver = async (id, driverId) => {
+  const response = await api.put(`/ms2/vehicles/${id}/driver`, { driverId });
+  return response.data;
+};
+
+export const getMyAssignedVehicles = async () => (await api.get('/ms2/vehicles/driver/assigned')).data;

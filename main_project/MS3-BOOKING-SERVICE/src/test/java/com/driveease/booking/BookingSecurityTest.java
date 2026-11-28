@@ -54,6 +54,16 @@ class BookingSecurityTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void assignedTripFeedIsDriverOnly() throws Exception {
+        mvc.perform(get("/ms3/bookings/driver/assigned")
+                        .header("Authorization", "Bearer " + token(16L, "driver", "DRIVER", new Date(System.currentTimeMillis() + 60_000))))
+                .andExpect(status().isOk());
+        mvc.perform(get("/ms3/bookings/driver/assigned")
+                        .header("Authorization", "Bearer " + token(17L, "member", "USER", new Date(System.currentTimeMillis() + 60_000))))
+                .andExpect(status().isForbidden());
+    }
+
     private String token(Long id, String username, String role, Date expiration) {
         SecretKey key = Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8));
         return Jwts.builder().subject(username).claim("userId", id).claim("role", role)

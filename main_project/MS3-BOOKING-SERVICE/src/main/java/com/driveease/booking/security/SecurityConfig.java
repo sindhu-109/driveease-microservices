@@ -43,6 +43,14 @@ public class SecurityConfig {
                 // GET all bookings (admin view) — ADMIN only
                 .requestMatchers(HttpMethod.GET, "/ms3/bookings").hasRole("ADMIN")
 
+                .requestMatchers(HttpMethod.GET, "/ms3/bookings/driver/assigned").hasRole("DRIVER")
+                .requestMatchers(HttpMethod.GET, "/ms3/bookings/user").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.GET, "/ms3/bookings/*").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.POST, "/ms3/bookings").hasAnyRole("USER", "ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/ms3/bookings/*/start", "/ms3/bookings/*/return")
+                    .hasAnyRole("USER", "ADMIN", "DRIVER")
+                .requestMatchers(HttpMethod.PUT, "/ms3/bookings/*/cancel").hasAnyRole("USER", "ADMIN")
+
                 // All other booking operations — any authenticated user
                 // (BookingService enforces ownership — e.g. userId from JWT must match)
                 .anyRequest().authenticated()
